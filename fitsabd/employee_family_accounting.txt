@@ -1,0 +1,193 @@
+CREATE DATABASE IF NOT EXISTS employee_family_accounting
+DEFAULT CHARACTER SET utf8mb4
+DEFAULT COLLATE utf8mb4_unicode_ci;
+
+USE employee_family_accounting;
+
+
+-- 1. адреса
+CREATE TABLE addresses (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    city VARCHAR(100) NOT NULL,
+    street VARCHAR(150) NOT NULL,
+    house VARCHAR(10) NOT NULL,
+    apartment VARCHAR(10)
+) ENGINE=InnoDB;
+
+
+-- 2. семейное положение
+CREATE TABLE marital_statuses (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    status_name VARCHAR(30) NOT NULL UNIQUE,
+    description VARCHAR(100),
+    created_at DATE
+) ENGINE=InnoDB;
+
+-- 3. образование
+CREATE TABLE education_levels (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    level_name VARCHAR(50) NOT NULL UNIQUE,
+    institution_name VARCHAR(100),
+    graduation_year YEAR
+) ENGINE=InnoDB;
+
+
+-- 4. специализация
+CREATE TABLE specializations (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    name VARCHAR(100) NOT NULL UNIQUE,
+    code VARCHAR(20),
+    description VARCHAR(255)
+) ENGINE=InnoDB;
+
+
+-- 5. должности
+CREATE TABLE positions (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    title VARCHAR(100) NOT NULL UNIQUE,
+    salary DECIMAL(10,2),
+    responsibilities VARCHAR(255)
+) ENGINE=InnoDB;
+
+
+-- 6. типы отпусков
+CREATE TABLE leave_types (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    type_name VARCHAR(80) NOT NULL UNIQUE,
+    paid_status VARCHAR(20),
+    description VARCHAR(255)
+) ENGINE=InnoDB;
+
+
+-- 7. отделы
+CREATE TABLE departments (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    name VARCHAR(150) NOT NULL UNIQUE,
+    location VARCHAR(150) NOT NULL,
+    code VARCHAR(20) NOT NULL UNIQUE,
+    phone VARCHAR(20)
+) ENGINE=InnoDB;
+
+
+-- 8. сотрудники
+CREATE TABLE employees (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    last_name VARCHAR(60) NOT NULL,
+    first_name VARCHAR(60) NOT NULL,
+    middle_name VARCHAR(60),
+    birth_date DATE NOT NULL,
+    gender ENUM('М','Ж') NOT NULL,
+    marital_status_id INT NOT NULL,
+    phone VARCHAR(20) NOT NULL,
+    email VARCHAR(100),
+    address_id INT NOT NULL,
+    education_level_id INT NOT NULL,
+    specialization_id INT NOT NULL,
+
+    CONSTRAINT fk_employee_marital
+    FOREIGN KEY (marital_status_id)
+    REFERENCES marital_statuses(id)
+    ON DELETE RESTRICT,
+
+    CONSTRAINT fk_employee_education
+    FOREIGN KEY (education_level_id)
+    REFERENCES education_levels(id)
+    ON DELETE RESTRICT,
+
+    CONSTRAINT fk_employee_specialization
+    FOREIGN KEY (specialization_id)
+    REFERENCES specializations(id)
+    ON DELETE RESTRICT,
+
+    CONSTRAINT fk_employee_address
+    FOREIGN KEY (address_id)
+    REFERENCES addresses(id)
+    ON DELETE RESTRICT
+) ENGINE=InnoDB;
+
+-- 9. члены семьи
+CREATE TABLE family_members (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    employee_id INT NOT NULL,
+    full_name VARCHAR(180) NOT NULL,
+    birth_date DATE NOT NULL,
+    relationship VARCHAR(50) NOT NULL,
+    gender ENUM('М','Ж') NOT NULL,
+    family_status VARCHAR(50) NOT NULL DEFAULT 'член семьи',
+
+    CONSTRAINT fk_family_employee
+    FOREIGN KEY (employee_id)
+    REFERENCES employees(id)
+    ON DELETE CASCADE
+) ENGINE=InnoDB;
+
+-- 10. руководители отделов
+CREATE TABLE department_heads (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    department_id INT NOT NULL UNIQUE,
+    employee_id INT NOT NULL UNIQUE,
+    phone VARCHAR(20) NOT NULL,
+    email VARCHAR(100),
+
+    CONSTRAINT fk_dhead_department
+    FOREIGN KEY (department_id)
+    REFERENCES departments(id)
+    ON DELETE RESTRICT,
+
+    CONSTRAINT fk_dhead_employee
+    FOREIGN KEY (employee_id)
+    REFERENCES employees(id)
+    ON DELETE RESTRICT
+) ENGINE=InnoDB;
+
+-- 11. движение сотрудников
+CREATE TABLE employee_movements (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    employee_id INT NOT NULL,
+    event_date DATE NOT NULL,
+
+    event_type ENUM(
+        'прием на работу',
+        'назначение',
+        'перевод',
+        'увольнение',
+        'выход на пенсию'
+    ) NOT NULL,
+
+    position_id INT,
+    department_id INT,
+
+    CONSTRAINT fk_movement_employee
+    FOREIGN KEY (employee_id)
+    REFERENCES employees(id)
+    ON DELETE CASCADE,
+
+    CONSTRAINT fk_movement_position
+    FOREIGN KEY (position_id)
+    REFERENCES positions(id)
+    ON DELETE SET NULL,
+
+    CONSTRAINT fk_movement_department
+    FOREIGN KEY (department_id)
+    REFERENCES departments(id)
+    ON DELETE SET NULL
+) ENGINE=InnoDB;
+
+-- 12. отпуска и больничные
+CREATE TABLE leaves (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    employee_id INT NOT NULL,
+    start_date DATE NOT NULL,
+    days_count SMALLINT UNSIGNED NOT NULL,
+    leave_type_id INT NOT NULL,
+
+    CONSTRAINT fk_leave_employee
+    FOREIGN KEY (employee_id)
+    REFERENCES employees(id)
+    ON DELETE CASCADE,
+
+    CONSTRAINT fk_leave_type
+    FOREIGN KEY (leave_type_id)
+    REFERENCES leave_types(id)
+    ON DELETE RESTRICT
+) ENGINE=InnoDB;

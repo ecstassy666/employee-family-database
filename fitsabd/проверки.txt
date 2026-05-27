@@ -1,0 +1,55 @@
+-- тест запросы
+SELECT * FROM employees;
+SELECT * FROM family_members;
+SELECT * FROM departments;
+
+-- доп запросы
+-- 1 вывод сотрудников с возрастом
+SELECT
+    first_name,
+    last_name,
+    TIMESTAMPDIFF(YEAR, birth_date, CURDATE()) AS age
+FROM employees;
+
+-- 2 семья сотрудника
+SELECT
+    e.last_name,
+    e.first_name,
+    f.full_name,
+    f.relationship
+FROM family_members f
+JOIN employees e
+ON f.employee_id = e.id;
+
+-- 3 история движения сотрудника
+SELECT
+    e.last_name,
+    e.first_name,
+    m.event_type,
+    m.event_date
+FROM employee_movements m
+JOIN employees e
+ON m.employee_id = e.id;
+
+-- 4 отпуска и больничные
+SELECT
+    e.last_name,
+    l.start_date,
+    l.days_count,
+    lt.type_name
+FROM leaves l
+JOIN employees e
+ON l.employee_id = e.id
+JOIN leave_types lt
+ON l.leave_type_id = lt.id;
+
+-- 5 руководители отделов
+SELECT
+    d.name AS department,
+    e.last_name,
+    e.first_name
+FROM department_heads dh
+JOIN departments d
+ON dh.department_id = d.id
+JOIN employees e
+ON dh.employee_id = e.id;
